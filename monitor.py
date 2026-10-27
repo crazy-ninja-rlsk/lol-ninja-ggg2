@@ -18,7 +18,8 @@ from datetime import datetime, timedelta
 
 from config import (TZ, WORK_DAYS, WORK_START_TIME, WORK_END_TIME, EVENING_TIME,
                     REPORT_TIME, ROUND_THE_CLOCK, TIER_INTERVAL_MINUTES,
-                    TWICE_DAILY_TIER, DAILY_TIER, SEND_DAILY_REPORT, TOP_N, RETAIN_DAYS)
+                    TWICE_DAILY_TIER, DAILY_TIER, SEND_DAILY_REPORT,
+                    SEND_INSTANT_ALERTS, TOP_N, RETAIN_DAYS)
 import db
 from classify import tier_for
 from analytics import calculate_delta
@@ -118,7 +119,8 @@ def run_tier(tier, now):
                              "status_change", detail=item["status_change"])
         changes.append(item)
 
-    send_check_delta_report(now.strftime("%H:%M"), changes)
+    if SEND_INSTANT_ALERTS:
+        send_check_delta_report(now.strftime("%H:%M"), changes)
     print(f"[{now:%H:%M}] ({tier}) checked {len(results)}, changes {len(changes)}, errors {len(errors)}")
 
     # Alert only on a broad failure (e.g. the source is down) — not a few stray pages

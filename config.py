@@ -59,6 +59,9 @@ RECENT_SALES_WINDOW_DAYS = 2
 
 # Reports
 SEND_DAILY_REPORT = True
+# Instant per-check movement pings. Off by default: only the daily report is
+# sent. Error alerts are separate and always on. Set SEND_INSTANT=1 to re-enable.
+SEND_INSTANT_ALERTS = os.getenv("SEND_INSTANT", "0") == "1"
 TOP_N = 10
 
 # Network
