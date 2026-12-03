@@ -67,6 +67,24 @@ def _mark_interval(tier, now):
     db.kv_set("last:" + tier, now.isoformat())
 
 
+ERROR_ALERT_GAP_SECONDS = 2 * 3600  # don't repeat the same error alert more often
+
+
+def _alert_error(sig, text):
+    """Send an error alert, throttled per `sig` so a persistent problem (e.g. the
+    source blocking us) does not ping every pass."""
+    try:
+        last = db.kv_get("erralert:" + sig)
+        now_ts = _now().timestamp()
+        if last and now_ts - float(last) < ERROR_ALERT_GAP_SECONDS:
+            print(f"[error alert throttled] {sig}: {text}")
+            return
+        send_error(text)
+        db.kv_set("erralert:" + sig, now_ts)
+    except Exception as e:
+        print(f"[WARN] could not send error alert: {e}")
+
+
 # --- catalog refresh + classification -------------------------------------
 
 def refresh_catalog():
@@ -125,8 +143,9 @@ def run_tier(tier, now):
 
     # Alert only on a broad failure (e.g. the source is down) — not a few stray pages
     if products and len(errors) >= max(10, len(products) // 2):
-        send_error(f"{tier} {now:%H:%M}: {len(errors)}/{len(products)} fetches failed "
-                   f"(source may be down). Example: {errors[0][1] if errors else ''}")
+        _alert_error(f"fetchfail:{tier}",
+                     f"{tier} {now:%H:%M}: {len(errors)}/{len(products)} fetches failed "
+                     f"(source may be down). Example: {errors[0][1] if errors else ''}")
 
 
 # --- daily report ----------------------------------------------------------
@@ -137,10 +156,7 @@ def _safe_tier(tier, now):
         run_tier(tier, now)
     except Exception as e:
         print(f"[ERROR] tier {tier} failed: {e}")
-        try:
-            send_error(f"{tier} {now:%H:%M}: {e}")
-        except Exception:
-            pass
+        _alert_error(f"tier:{tier}", f"{tier} {now:%H:%M}: {e}")
 
 
 def emit_daily_report(now):
@@ -183,10 +199,7 @@ def run_once():
             _mark_slot(f"catalog:{date}")
         except Exception as e:
             print(f"[ERROR] catalog refresh failed: {e}")
-            try:
-                send_error(f"catalog refresh {now:%H:%M}: {e}")
-            except Exception:
-                pass
+            _alert_error("catalog", f"catalog refresh {now:%H:%M}: {e}")
 
     # 2) Interval tiers during the work window
     if _in_work_window(now):
@@ -210,10 +223,7 @@ def run_once():
             emit_daily_report(now)
         except Exception as e:
             print(f"[ERROR] daily report failed: {e}")
-            try:
-                send_error(f"daily report {now:%H:%M}: {e}")
-            except Exception:
-                pass
+            _alert_error("report", f"daily report {now:%H:%M}: {e}")
         _mark_slot(f"report:{date}")
 
 

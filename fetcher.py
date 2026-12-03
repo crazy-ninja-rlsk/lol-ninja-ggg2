@@ -16,7 +16,13 @@ import requests
 
 from config import SUPPLIER_BASE_URL, REQUEST_TIMEOUT, FETCH_WORKERS
 
-HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; price-monitor/1.0)"}
+HEADERS = {
+    "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                   "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+    "Accept-Language": "uk-UA,uk;q=0.9,en;q=0.8",
+    "Referer": "https://www.google.com/",
+}
 
 _AVAILABILITY = {
     "instock": "in_stock", "preorder": "preorder", "outofstock": "out",
