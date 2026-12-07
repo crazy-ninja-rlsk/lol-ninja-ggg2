@@ -1,11 +1,9 @@
 name: monitor
 
 on:
-  schedule:
-    # Every 20 minutes. The run loops internally; while one block is running,
-    # scheduled triggers queue (concurrency) and the next one takes over the
-    # moment the current block exits — covering the day in 6h+6h style.
-    - cron: "*/20 * * * *"
+  # PAUSED: automatic schedule removed on purpose (the source now blocks
+  # automated requests with 403). Re-add the `schedule:` cron below and the
+  # keepalive step to resume once the supplier provides a feed/whitelist.
   workflow_dispatch: {}
 
 permissions:
@@ -57,10 +55,3 @@ jobs:
           LOCALE_FILE: locale.local.json
           FETCH_WORKERS: "10"
           RETAIN_DAYS: "3"
-
-      # Scheduled workflows in inactive public repos are paused after 60 days.
-      - name: Keepalive (re-enable schedule)
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/monitor.yml/enable" > /dev/null 2>&1 || true
